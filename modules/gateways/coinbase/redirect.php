@@ -8,6 +8,7 @@
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/const.php';
 require_once __DIR__ . '/CheckoutClient.php';
+require_once __DIR__ . '/invoice_balance.php';
 require_once __DIR__ . '/../../../init.php';
 require_once __DIR__ . '/../../../includes/gatewayfunctions.php';
 require_once __DIR__ . '/../../../includes/invoicefunctions.php';
@@ -62,6 +63,11 @@ $successUrl = $systemUrl . 'modules/gateways/coinbase/return.php?invoice_id=' . 
 $failUrl = $systemUrl . 'viewinvoice.php?id=' . $invoiceId . '&paymentfailed=true';
 
 try {
+    $amount = coinbase_invoice_checkout_amount(localAPI('GetInvoice', ['invoiceid' => $invoiceId]));
+    if ($amount === null) {
+        die('No payment is due for this invoice.');
+    }
+
     $checkoutClient = new CheckoutClient(
         $gatewayParams['cdpKeyName'],
         $gatewayParams['cdpPrivateKey'],
@@ -69,7 +75,7 @@ try {
     );
 
     $checkoutData = [
-        'amount' => $invoice->total,
+        'amount' => $amount,
         'description' => $description,
         'metadata' => [
             METADATA_SOURCE_PARAM => METADATA_SOURCE_VALUE,
